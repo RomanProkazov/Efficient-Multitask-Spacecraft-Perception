@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
 import argparse
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
@@ -8,8 +8,9 @@ import torch
 
 from model import YOLOv8, NUM_CLASSES, SPACECRAFT_CLASSES
 
-DATA_DIR    = "/home/roman/SPARK_2026/data"
-WEIGHTS_DIR = "/home/roman/SPARK_2026/weights"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR    = ROOT / "data"
+WEIGHTS_DIR = ROOT / "weights"
 INPUT_SIZE  = 640
 
 CLASS_TO_IDX = {name: idx for idx, name in enumerate(SPACECRAFT_CLASSES)}
@@ -28,8 +29,8 @@ def bbox_iou(b1, b2):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--checkpoint', default=f'{WEIGHTS_DIR}/best_yolov8_s.pth')
-    parser.add_argument('--data_dir',   default=DATA_DIR)
+    parser.add_argument('--checkpoint', default=str(WEIGHTS_DIR / 'best_detector_s.pth'))
+    parser.add_argument('--data_dir',   default=str(DATA_DIR))
     parser.add_argument('--split',      default='val', choices=['train', 'val'])
     args = parser.parse_args()
 

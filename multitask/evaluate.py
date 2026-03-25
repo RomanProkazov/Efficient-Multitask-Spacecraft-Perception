@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
-"""Evaluate YOLOv8DetSeg v4 at original image resolution.
+"""Evaluate the multitask model at original image resolution.
 
 Per-image inference: letterbox -> model -> upscale predictions -> compare with GT.
 Reports: BBox IoU, Body IoU, Panel IoU, Mean IoU, Accuracy.
 """
 import argparse
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import cv2
@@ -14,8 +14,9 @@ import torch
 
 from model import YOLOv8DetSeg, NUM_CLASSES, SPACECRAFT_CLASSES
 
-DATA_DIR = "/home/roman/SPARK_2026/data"
-WEIGHTS_DIR = "/home/roman/SPARK_2026/weights"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+WEIGHTS_DIR = ROOT / "weights"
 INPUT_SIZE = 640
 
 CLASS_TO_IDX = {name: idx for idx, name in enumerate(SPACECRAFT_CLASSES)}
@@ -52,8 +53,8 @@ def seg_iou(pred, target):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--checkpoint', default=f'{WEIGHTS_DIR}/best_detseg_v4_s.pth')
-    parser.add_argument('--data_dir', default=DATA_DIR)
+    parser.add_argument('--checkpoint', default=str(WEIGHTS_DIR / 'best_multitask_s.pth'))
+    parser.add_argument('--data_dir', default=str(DATA_DIR))
     parser.add_argument('--split', default='val', choices=['train', 'val'])
     parser.add_argument('--threshold', type=float, default=0.4)
     args = parser.parse_args()

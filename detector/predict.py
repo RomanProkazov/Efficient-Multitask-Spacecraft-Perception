@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Predict on 4 random validation images and display a 2x2 grid
 with class and bbox overlay.
@@ -12,6 +11,7 @@ Usage:
 import os
 import random
 import argparse
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -23,8 +23,9 @@ import torch.nn.functional as F
 
 from model import YOLOv8, SPACECRAFT_CLASSES, NUM_CLASSES
 
-CHECKPOINT = "/home/roman/SPARK_2026/weights/best_yolov8_n.pth"
-VAL_IMAGES = "/home/roman/SPARK_2026/data/yolo/val/images"
+ROOT = Path(__file__).resolve().parents[1]
+CHECKPOINT = ROOT / "weights" / "best_detector_s.pth"
+VAL_IMAGES = ROOT / "data" / "images" / "test"
 INPUT_SIZE = 640
 
 
@@ -44,7 +45,7 @@ def load_model(checkpoint_path, device):
 def predict(model, image_rgb, device):
     h, w = image_rgb.shape[:2]
 
-    # Preprocess: resize, normalize to [0,1] (yolov8_det uses /255 not ImageNet norm)
+    # Preprocess: resize, normalize to [0,1]
     img = cv2.resize(image_rgb, (INPUT_SIZE, INPUT_SIZE))
     tensor = torch.from_numpy(img).permute(2, 0, 1).unsqueeze(0).float().to(device) / 255.0
 
@@ -96,8 +97,8 @@ def visualize(image_rgb, pred_class, confidence, bbox, ax):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoint", default=CHECKPOINT)
-    parser.add_argument("--val_images", default=VAL_IMAGES)
+    parser.add_argument("--checkpoint", default=str(CHECKPOINT))
+    parser.add_argument("--image_dir", default=str(VAL_IMAGES))
     parser.add_argument("--save", default=None, help="Save figure to path")
     parser.add_argument("--device", default="auto")
     args = parser.parse_args()
@@ -110,8 +111,8 @@ def main():
 
     exts = {".jpg", ".jpeg", ".png"}
     all_images = [
-        os.path.join(args.val_images, f)
-        for f in os.listdir(args.val_images)
+        os.path.join(args.image_dir, f)
+        for f in os.listdir(args.image_dir)
         if os.path.splitext(f)[1].lower() in exts
     ]
     selected = random.sample(all_images, min(4, len(all_images)))

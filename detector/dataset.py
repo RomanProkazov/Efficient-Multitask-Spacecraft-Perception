@@ -8,6 +8,7 @@ BBox format: normalized [cx, cy, w, h] in range [0, 1]
 """
 import os
 import random
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -244,7 +245,7 @@ def create_dataloaders(data_dir, input_size=640, batch_size=16, num_workers=4):
 
 
 if __name__ == "__main__":
-    DATA_DIR = "/home/roman/SPARK_2026/data"
+    DATA_DIR = DEFAULT_DATA_DIR
 
     print(f"Classes: {SPACECRAFT_CLASSES}")
     print(f"Number of classes: {NUM_CLASSES}")
@@ -276,3 +277,5 @@ if __name__ == "__main__":
     print(f"  Classes shape: {batch[1]['cls'].shape}")
     print(f"  Boxes shape: {batch[1]['box'].shape}")
     print(f"  Indices shape: {batch[1]['idx'].shape}")
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_DATA_DIR = ROOT / "data"

@@ -1,16 +1,16 @@
-#!/usr/bin/env python3
-"""Training script for YOLOv8DetSeg v4.
+"""Training script for the multitask detector-segmenter.
 
-Changes from v3:
-  - DET_WEIGHTS = best_yolov8_s.pth (trained 's' detector)
+Changes from earlier iterations:
+  - DET_WEIGHTS = best_detector_s.pth (trained 's' detector)
   - fpn_channels=128 default (match 's' backbone capacity)
   - CSV logging for paper plots
-  - Saves as best_detseg_v4_{version}.pth
+  - Saves as best_multitask_{version}.pth
   - Dataset from v2 (mild augmentation only)
 """
 import os
 import csv
 import argparse
+from pathlib import Path
 from tqdm import tqdm
 
 import torch
@@ -20,9 +20,10 @@ from model import YOLOv8DetSeg, NUM_CLASSES, NUM_SEG_CLASSES, SPACECRAFT_CLASSES
 from dataset import create_dataloaders
 from losses import ComputeDetLoss, BCEDiceLovaszLoss
 
-DATA_DIR = "/home/roman/SPARK_2026/data"
-OUTPUT_DIR = "/home/roman/SPARK_2026/weights"
-DET_WEIGHTS = "/home/roman/SPARK_2026/weights/best_yolov8_s.pth"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+OUTPUT_DIR = ROOT / "weights"
+DET_WEIGHTS = OUTPUT_DIR / "best_detector_s.pth"
 
 DET_PARAMS = {'box': 7.5, 'cls': 0.5, 'dfl': 1.5}
 
@@ -43,7 +44,7 @@ class AverageMeter:
 
 
 def load_det_pretrained(model, det_ckpt_path, device):
-    """Load backbone+neck+det_head from yolov8_det checkpoint."""
+    """Load backbone, neck, and detection head from a detector checkpoint."""
     ckpt = torch.load(det_ckpt_path, map_location=device, weights_only=False)
     src = ckpt['model_state_dict']
     dst = model.state_dict()
@@ -243,7 +244,7 @@ def main():
     parser.add_argument('--fpn_channels', type=int, default=128)
     parser.add_argument('--num_workers', type=int, default=12)
     parser.add_argument('--patience', type=int, default=25)
-    parser.add_argument('--det_pretrained', default=DET_WEIGHTS, help='Path to yolov8_det checkpoint')
+    parser.add_argument('--det_pretrained', default=str(DET_WEIGHTS), help='Path to detector checkpoint')
     parser.add_argument('--freeze_det_epochs', type=int, default=0, help='Freeze backbone+neck+det for N epochs')
     parser.add_argument('--seg_finetune_epochs', type=int, default=30,
                         help='After main training, finetune only seg head for N epochs')
@@ -294,7 +295,7 @@ def main():
     patience_counter = 0
 
     # CSV logging
-    csv_path = os.path.join(OUTPUT_DIR, f'train_log_v4_{args.version}{exp}.csv')
+    csv_path = os.path.join(OUTPUT_DIR, f'train_log_multitask_{args.version}{exp}.csv')
     if not args.resume:
         init_csv_log(csv_path)
     print(f"CSV log: {csv_path}")
@@ -335,7 +336,7 @@ def main():
         if current > best_metric:
             best_metric = current
             patience_counter = 0
-            path = os.path.join(OUTPUT_DIR, f'best_detseg_v4_{args.version}{exp}.pth')
+            path = os.path.join(OUTPUT_DIR, f'best_multitask_{args.version}{exp}.pth')
             torch.save({
                 'epoch': epoch,
                 'model_state_dict': model.state_dict(),
@@ -353,7 +354,7 @@ def main():
                 break
 
         if (epoch + 1) % 10 == 0:
-            path = os.path.join(OUTPUT_DIR, f'detseg_v4_{args.version}{exp}_epoch{epoch+1}.pth')
+            path = os.path.join(OUTPUT_DIR, f'multitask_{args.version}{exp}_epoch{epoch+1}.pth')
             torch.save({
                 'epoch': epoch,
                 'model_state_dict': model.state_dict(),
@@ -373,7 +374,7 @@ def main():
         print(f"{'='*60}")
 
         # Load best checkpoint
-        best_path = os.path.join(OUTPUT_DIR, f'best_detseg_v4_{args.version}{exp}.pth')
+        best_path = os.path.join(OUTPUT_DIR, f'best_multitask_{args.version}{exp}.pth')
         if os.path.exists(best_path):
             ckpt = torch.load(best_path, map_location=device, weights_only=False)
             model.load_state_dict(ckpt['model_state_dict'])
@@ -421,7 +422,7 @@ def main():
             if current > best_metric:
                 best_metric = current
                 patience_counter = 0
-                path = os.path.join(OUTPUT_DIR, f'best_detseg_v4_{args.version}{exp}.pth')
+                path = os.path.join(OUTPUT_DIR, f'best_multitask_{args.version}{exp}.pth')
                 torch.save({
                     'epoch': args.epochs + ft_epoch,
                     'model_state_dict': model.state_dict(),

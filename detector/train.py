@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Training script for YOLOv8 Detection on SPARK 2026
 
@@ -11,6 +10,7 @@ Usage:
 import os
 import csv
 import argparse
+from pathlib import Path
 from tqdm import tqdm
 
 import torch
@@ -24,8 +24,9 @@ from utils.util import ComputeLoss, AverageMeter
 # ============================================
 # CONFIGURATION
 # ============================================
-DATA_DIR = "/home/roman/SPARK_2026/data"
-OUTPUT_DIR = "/home/roman/SPARK_2026/weights"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+OUTPUT_DIR = ROOT / "weights"
 
 # Default training params (same as original notebook)
 DEFAULT_PARAMS = {

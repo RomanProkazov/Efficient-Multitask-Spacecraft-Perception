@@ -1,73 +1,116 @@
-# SPARK 2026 — Spacecraft Detection & Segmentation
+# SPARK 2026 Spacecraft Perception
 
-YOLOv8-based detection and segmentation for the SPARK 2026 competition.
+General project repository for the SPARK 2026 spacecraft detection and segmentation pipeline.
 
-## Architecture
+This repo contains the final training and inference code for the models used in the project, without bundled checkpoints or competition submission artifacts. The main pipeline is:
 
-Two-stage training pipeline:
+1. `detector/` for single-object spacecraft detection and classification
+2. `multitask/` for joint detection + segmentation
 
-1. **`yolov8_det/`** — Detection-only YOLOv8-s training
-2. **`yolov8_det_seg_fpn_v4/`** — Joint detection + segmentation with FPN seg head
+## Model summary
 
-The detection model is trained first, then its backbone/neck/det-head weights are loaded as initialization for the joint det+seg model.
+The final joint model predicts:
 
-## Model: YOLOv8DetSeg-s (v4)
+- spacecraft class
+- one bounding box
+- two segmentation channels: spacecraft body and solar panel
 
-- **Backbone:** YOLOv8-s (depth=1/3, width=1/2)
-- **Detection:** 3-scale FPN+PAN neck, DFL-based box regression, 10 spacecraft classes
-- **Segmentation:** FPN seg head with stride-4 skip connection, 2 channels (body + solar panel)
-- **Parameters:** ~10.86M
+## Repository layout
 
-## Training
+- `detector/`: detector model, dataset, training, evaluation, and prediction utilities
+- `multitask/`: main multitask model, training loop, evaluation, prediction, and exportable packaged inference
+- `requirements.txt`: Python dependencies for the code in this repository
 
-### Step 1: Train detection model
-```bash
-cd yolov8_det
-python train.py --version s --epochs 300 --batch_size 16
-```
-Produces `weights/best_yolov8_s.pth`.
+## Setup
 
-### Step 2: Train joint det+seg model
-```bash
-cd yolov8_det_seg_fpn_v4
-python train.py --version s --epochs 150 --batch_size 16 --fpn_channels 128
-```
-Loads det weights automatically. Produces `weights/best_detseg_v4_s.pth`.
-
-## Inference & Evaluation
+Install PyTorch for your CUDA version first, then install the remaining dependencies:
 
 ```bash
-cd yolov8_det_seg_fpn_v4
-
-# Evaluate on val set (with TTA)
-python evaluate_tta.py --threshold 0.5
-
-# Generate submission (with TTA + multi-scale detection)
-python submit_tta.py --threshold 0.5
-
-# Multi-scale seg TTA submission
-python submit_tta_multiscale_seg.py --threshold 0.5
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Data
+Tested with Python 3.12 and recent CUDA-enabled PyTorch builds.
 
-Expected directory structure (not included in repo — transfer via SSD):
-```
+## Dataset structure
+
+Expected directory layout:
+
+```text
 data/
   train.csv
   val.csv
-  images/{class_name}/{train,val}/*.jpg
-  masks/{class_name}/{train,val}/*.png
-weights/
-  best_yolov8_s.pth          # detection pretrained
-  best_detseg_v4_s.pth       # final model
+  images/<Class>/<train|val>/*.jpg
+  masks/<Class>/<train|val>/*.png
 ```
 
-## Dependencies
+CSV columns:
 
-- PyTorch >= 2.0
-- OpenCV (cv2)
-- scikit-image
-- pandas
-- tqdm
-- numpy
+- `Image name`
+- `Mask name`
+- `Class`
+- `Bounding box` formatted as `(x1, y1, x2, y2)`
+
+Test images can be placed separately, for example in `data/images/test/`.
+
+## Training
+
+### 1. Train the detector
+
+```bash
+python3 detector/train.py --version s --epochs 300 --batch_size 16
+```
+
+This writes checkpoints to `weights/`.
+
+### 2. Train the multitask model
+
+```bash
+python3 multitask/train.py \
+  --version s \
+  --epochs 150 \
+  --batch_size 16 \
+  --fpn_channels 128
+```
+
+By default, the script initializes the multitask backbone from the detector checkpoint in `weights/best_detector_s.pth`.
+
+## Evaluation and inference
+
+Detector:
+
+```bash
+python3 detector/evaluate.py --checkpoint weights/best_detector_s.pth
+```
+
+Main multitask model:
+
+```bash
+python3 multitask/evaluate_tta.py \
+  --checkpoint weights/best_multitask_s.pth \
+  --threshold 0.4
+```
+
+Visualization:
+
+```bash
+python3 multitask/predict.py \
+  --checkpoint weights/best_multitask_s.pth \
+  --image_dir data/images/test
+```
+
+Submission-style packaged inference:
+
+```bash
+python3 multitask/submit_tta_multiscale_seg.py \
+  --checkpoint weights/best_multitask_s.pth \
+  --test_dir data/images/test \
+  --output_dir submissions/main_run
+```
+
+## Notes
+
+- Model weights are intentionally not included in the repository.
+- The repo keeps the training code and the final working inference paths, not every experiment variant from the original workspace.
+- Generated checkpoints, logs, and packaged outputs are ignored by git.

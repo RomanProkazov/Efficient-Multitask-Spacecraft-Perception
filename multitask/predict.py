@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Predict on 4 random val images: bbox + class + segmentation overlay — v4.
+"""Predict on random images with bbox, class, and segmentation overlay.
 
 Usage:
     python predict.py
@@ -8,6 +7,7 @@ Usage:
 import os
 import random
 import argparse
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -17,8 +17,9 @@ import torch
 
 from model import YOLOv8DetSeg, NUM_CLASSES, SPACECRAFT_CLASSES
 
-CHECKPOINT = "/home/roman/SPARK_2026/weights/best_detseg_v4_s.pth"
-VAL_IMAGES = "/home/roman/SPARK_2026/data/images/test"
+ROOT = Path(__file__).resolve().parents[1]
+CHECKPOINT = ROOT / "weights" / "best_multitask_s.pth"
+VAL_IMAGES = ROOT / "data" / "images" / "test"
 INPUT_SIZE = 640
 
 
@@ -110,8 +111,8 @@ def visualize(image_rgb, pred_class, confidence, bbox, body_mask, panel_mask, ax
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--checkpoint', default=CHECKPOINT)
-    parser.add_argument('--val_images', default=VAL_IMAGES)
+    parser.add_argument('--checkpoint', default=str(CHECKPOINT))
+    parser.add_argument('--image_dir', default=str(VAL_IMAGES))
     parser.add_argument('--save', default=None)
     parser.add_argument('--device', default='auto')
     args = parser.parse_args()
@@ -122,8 +123,8 @@ def main():
     )
 
     exts = {'.jpg', '.jpeg', '.png'}
-    all_images = [os.path.join(args.val_images, f)
-                  for f in os.listdir(args.val_images)
+    all_images = [os.path.join(args.image_dir, f)
+                  for f in os.listdir(args.image_dir)
                   if os.path.splitext(f)[1].lower() in exts]
     selected = random.sample(all_images, min(4, len(all_images)))
 
@@ -136,7 +137,7 @@ def main():
         visualize(image_rgb, pred_class, conf, bbox, body, panel, ax)
         print(f"  {os.path.basename(img_path)}: {pred_class} ({conf:.1%})")
 
-    plt.suptitle('YOLOv8DetSeg v4: bbox (green) + body (red) + panel (blue)', fontsize=12)
+    plt.suptitle('Multitask model: bbox (green) + body (red) + panel (blue)', fontsize=12)
     plt.tight_layout()
 
     if args.save:

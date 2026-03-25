@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Dataset for YOLOv8DetSeg v4 — letterbox + /255 preprocessing.
+"""Dataset for the multitask detector-segmenter — letterbox + /255 preprocessing.
 
 Same as v2: mild augmentation only (HSV + horizontal flip).
 No scale jitter, rotation, or noise (caused overfitting in v3).

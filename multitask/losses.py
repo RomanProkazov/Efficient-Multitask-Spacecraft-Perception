@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Loss functions for YOLOv8DetSeg v4.
+"""Loss functions for the multitask detector-segmenter.
 
 Same as v3:
   - Lovász hinge loss (directly optimizes IoU)
@@ -76,7 +75,7 @@ class LovaszLoss(nn.Module):
 
 
 class BCEDiceLovaszLoss(nn.Module):
-    """v3/v4 seg loss: 0.3*BCE + 0.3*Dice + 0.4*Lovász."""
+    """Segmentation loss: 0.3*BCE + 0.3*Dice + 0.4*Lovasz."""
     def __init__(self, bce_w=0.3, dice_w=0.3, lovasz_w=0.4):
         super().__init__()
         self.bce_w = bce_w

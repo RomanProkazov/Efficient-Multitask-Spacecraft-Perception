@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""YOLOv8 Detection + FPN Segmentation for SPARK 2026 v4.
+"""YOLOv8 detection + FPN segmentation for SPARK 2026.
 
 Based on v3 architecture (stride-4 skip connection for seg).
 Default fpn_channels=128 to match 's' backbone capacity.
@@ -296,7 +295,7 @@ class YOLOv8DetSeg(nn.Module):
 if __name__ == '__main__':
     for v in ['n', 's']:
         for fpn_ch in [64, 128]:
-            print(f"\n--- YOLOv8DetSeg-{v} (v4, fpn_ch={fpn_ch}) ---")
+            print(f"\n--- YOLOv8DetSeg-{v} (fpn_ch={fpn_ch}) ---")
             m = YOLOv8DetSeg(v, fpn_channels=fpn_ch)
             print(f"Params: {sum(p.numel() for p in m.parameters())/1e6:.2f}M")
 
